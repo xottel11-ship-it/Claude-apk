@@ -1,0 +1,74 @@
+name: Build Claude APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "Claude-apk-source.zip"
+      - ".github/workflows/android-apk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check and extract original Claude source
+        shell: bash
+        run: |
+          if [ ! -f "Claude-apk-source.zip" ]; then
+            echo "::error::Add Claude-apk-source.zip to the repository root. Use the original project archive."
+            exit 1
+          fi
+          mkdir -p source
+          unzip -q Claude-apk-source.zip -d source
+          if [ ! -f "source/app/package.json" ]; then
+            echo "::error::The archive must contain app/package.json."
+            find source -maxdepth 3 -type f | head -50
+            exit 1
+          fi
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: source/app/package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        working-directory: source/app
+        run: npm ci
+
+      - name: Generate Capacitor Android project
+        working-directory: source/app
+        run: npm run android:init
+
+      - name: Build APK
+        working-directory: source/app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload Claude APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Claude-Android-APK
+          path: source/app/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
