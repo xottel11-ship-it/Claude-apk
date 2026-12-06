@@ -34,6 +34,32 @@ jobs:
             exit 1
           fi
 
+      # Preserve the uploaded original archive unchanged, but never embed third-party
+      # credentials in the distributable APK. The build-only copy has empty key pools.
+      - name: Exclude third-party API credentials from APK
+        working-directory: source/app
+        shell: bash
+        run: |
+          cat > src/lib/keys.ts <<'EOF'
+          // Build-time safe configuration. Original keys remain in the source archive;
+          // third-party credentials are not packaged into the APK.
+          const POOLS = {
+            qwen: [] as string[],
+            gpt: [] as string[],
+            verify: [] as string[],
+          } as const;
+
+          export type Provider = keyof typeof POOLS;
+
+          export function keysFor(provider: Provider) {
+            return POOLS[provider];
+          }
+
+          export function poolSizes() {
+            return { qwen: 0, gpt: 0, verify: 0 };
+          }
+          EOF
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
