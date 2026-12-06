@@ -1,5 +1,16 @@
 # Claude APK
 
-Android build repository for the Claude application.
+Отдельная сборка Android APK исходного проекта Claude. Репозиторий не связан с UAI-APK.
 
-Run the GitHub Actions workflow **Build Android APK** to produce the debug APK artifact.
+## Перед загрузкой исходников
+
+**Сначала сделайте репозиторий Private.** Исходный архив содержит встроенные API-ключи (Base64 — это не шифрование). Не храните такой архив в публичном репозитории. Используйте ключи только при наличии разрешения владельцев и не распространяйте APK с чужими ключами.
+
+## Получение APK
+
+1. В корне репозитория нажмите **Add file → Upload files**.
+2. Загрузите исходный архив с точным именем `Claude-apk-source.zip` и сделайте commit в `main`.
+3. Откройте **Actions → Build Claude APK → Run workflow**.
+4. После успешного выполнения скачайте artifact **Claude-Android-APK**. Внутри будет `app-debug.apk`.
+
+Workflow использует Node.js 22, Java 21 и Android SDK. Сборка выполняется через Capacitor и Gradle.
